@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="vi" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sổ Tay Vận Hành Lò Hơi Tương Tác</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutral -->
+    <!-- Application Structure Plan: The SPA is structured as a task-oriented single-page application with a sticky top navigation for quick access to key sections: Safety, Preparation, Operation, Maintenance, and Troubleshooting. This non-linear structure is chosen over a linear document format to allow operators to quickly find the exact information they need during a shift. The 'Preparation' section is an interactive checklist to ensure all steps are completed. The 'Operation' section uses tabs to simplify the complex procedure. The 'Troubleshooting' section uses interactive buttons to provide instant solutions to specific problems. This design prioritizes speed, clarity, and user interaction, converting a static SOP into a functional tool. -->
+    <!-- Visualization & Content Choices: 
+    - Report Info: Safety Rules -> Goal: Emphasize -> Presentation: Iconography and bold text lists -> Interaction: None -> Justification: High visibility for critical info.
+    - Report Info: Preparation Parameters (water, gas, etc.) -> Goal: Guide/Verify -> Presentation: Interactive checklist with HTML/CSS visual indicators -> Interaction: Checkboxes -> Justification: Engages user, confirms step completion.
+    - Report Info: Operating Pressures (PANM, PMEX, PISP) -> Goal: Compare -> Viz: Bar Chart -> Interaction: Buttons to select production line and update chart -> Justification: Visual comparison is faster than reading numbers in a list -> Library: Chart.js (Canvas).
+    - Report Info: Troubleshooting Steps -> Goal: Quick Problem Solving -> Presentation: Button-based content switcher -> Interaction: Click buttons to show/hide relevant solutions -> Justification: Provides immediate, focused answers to specific problems.
+    - CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F9F9F7;
+            color: #333;
+        }
+        .nav-button {
+            transition: all 0.3s ease;
+        }
+        .nav-button.active {
+            background-color: #0056b3;
+            color: white;
+            font-weight: 600;
+        }
+        .content-section {
+            display: none;
+        }
+        .content-section.active {
+            display: block;
+        }
+        .troubleshoot-button.active {
+            background-color: #dc2626;
+            color: white;
+        }
+        .op-tab.active {
+            border-bottom: 2px solid #0056b3;
+            color: #0056b3;
+            font-weight: 600;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <header class="bg-white shadow-md sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-800">Sổ Tay Vận Hành Hệ Thống Cấp Hơi</h1>
+                <p class="text-sm text-gray-500">QMS-LUT-SOP-001 | Công ty Ajinomoto Việt Nam</p>
+            </div>
+            <a href="QMS-LUT-SOP-001 VẬN HÀNH HỆ THỐNG CẤP HƠI (2).pdf" download="QMS-LUT-SOP-001-Van-Hanh-He-Thong-Cap-Hoi.pdf" class="bg-green-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-green-700 transition duration-300 flex items-center gap-2 whitespace-nowrap">
+                <span class="text-xl">&#x2193;</span>
+                <span>Tải PDF</span>
+            </a>
+        </div>
+        <nav id="main-nav" class="bg-gray-100 flex justify-center flex-wrap gap-2 p-2 shadow-inner">
+            <button data-target="an-toan" class="nav-button active text-sm font-medium py-2 px-4 rounded-full bg-white shadow-sm hover:bg-gray-200">1. An Toàn</button>
+            <button data-target="chuan-bi" class="nav-button text-sm font-medium py-2 px-4 rounded-full bg-white shadow-sm hover:bg-gray-200">2. Chuẩn Bị</button>
+            <button data-target="van-hanh" class="nav-button text-sm font-medium py-2 px-4 rounded-full bg-white shadow-sm hover:bg-gray-200">3. Vận Hành</button>
+            <button data-target="bao-tri" class="nav-button text-sm font-medium py-2 px-4 rounded-full bg-white shadow-sm hover:bg-gray-200">4. Bảo Trì</button>
+            <button data-target="xu-ly-su-co" class="nav-button text-sm font-medium py-2 px-4 rounded-full bg-white shadow-sm hover:bg-gray-200">5. Xử Lý Sự Cố</button>
+        </nav>
+    </header>
+
+    <main class="container mx-auto p-4 md:p-8">
+        <section id="an-toan" class="content-section active">
+            <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-red-500">
+                <h2 class="text-2xl font-bold mb-4 text-red-700">1. AN TOÀN LÀ TRÊN HẾT</h2>
+                 <p class="mb-6 text-gray-600">Tuân thủ nghiêm ngặt các quy tắc an toàn là yêu cầu bắt buộc để bảo vệ bản thân và đồng nghiệp, đồng thời đảm bảo hệ thống vận hành ổn định. Mọi thao tác đều phải được thực hiện một cách cẩn trọng và có ý thức.</p>
+                <div class="space-y-4">
+                    <div class="flex items-start gap-4">
+                        <div class="text-2xl mt-1 text-red-500">●</div>
+                        <div>
+                            <h3 class="font-semibold">Chứng chỉ Vận hành</h3>
+                            <p class="text-gray-600">Chỉ người có "Chứng chỉ vận hành lò hơi" đã qua đào tạo mới được phép thực hiện công việc.</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-4">
+                        <div class="text-2xl mt-1 text-red-500">●</div>
+                        <div>
+                            <h3 class="font-semibold">Bảo hộ lao động (PPE)</h3>
+                            <p class="text-gray-600">Luôn mang găng tay chịu nhiệt khi thao tác trên đường ống hơi hoặc nước ngưng.</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-4">
+                        <div class="text-2xl mt-1 text-red-500">●</div>
+                        <div>
+                            <h3 class="font-semibold">Vận hành An toàn</h3>
+                            <p class="text-gray-600"><span class="font-bold text-red-600">TUYỆT ĐỐI KHÔNG</span> mở van xả gió khi áp suất lò ≥ 2.0 kg/cm² và không siết bu-lông, sửa chữa khi lò đang hoạt động hoặc còn áp suất.</p>
+                        </div>
+                    </div>
+                     <div class="flex items-start gap-4">
+                        <div class="text-2xl mt-1 text-red-500">●</div>
+                        <div>
+                            <h3 class="font-semibold">Khu vực làm việc</h3>
+                            <p class="text-gray-600">Giữ phòng lò hơi luôn khô ráo, sạch sẽ, không có vật cản và không đặt bất cứ vật gì lên nóc lò.</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-4">
+                        <div class="text-2xl mt-1 text-red-500">●</div>
+                        <div>
+                            <h3 class="font-semibold">Xử lý Sự cố</h3>
+                            <p class="text-gray-600">Khi có sự cố, phải xả hết áp suất (P=0), đóng các van liên quan, treo biển "CẤM MỞ VAN" và báo ngay cho trưởng đơn vị.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="chuan-bi" class="content-section">
+             <div class="bg-white p-6 rounded-lg shadow-md">
+                <h2 class="text-2xl font-bold mb-4 text-blue-700">2. DANH SÁCH KIỂM TRA TRƯỚC KHI VẬN HÀNH</h2>
+                <p class="mb-6 text-gray-600">Hoàn thành tất cả các hạng mục kiểm tra dưới đây để đảm bảo lò hơi sẵn sàng khởi động một cách an toàn và hiệu quả. Đánh dấu vào từng mục sau khi bạn đã xác nhận.</p>
+                <div class="space-y-4" id="checklist">
+                     <label class="flex items-center p-4 bg-gray-50 rounded-lg border border-gray-200 hover:bg-gray-100 transition duration-300">
+                        <input type="checkbox" class="h-6 w-6 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                        <span class="ml-4 flex-1">
+                            <span class="font-semibold text-gray-700">Kiểm tra Nước:</span>
+                            <span class="text-gray-600"> Mực nước tank chứa đạt 3.0 - 4.0 L. Hệ thống làm mềm hoạt động tốt (test nhanh ra màu xanh).</span>
+                        </span>
+                    </label>
+                    <label class="flex items-center p-4 bg-gray-50 rounded-lg border border-gray-200 hover:bg-gray-100 transition duration-300">
+                        <input type="checkbox" class="h-6 w-6 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                        <span class="ml-4 flex-1">
+                             <span class="font-semibold text-gray-700">Kiểm tra LPG:</span>
+                             <span class="text-gray-600"> Áp suất gas tại regu thứ cấp đạt 0.7 - 0.8 kgf/cm².</span>
+                        </span>
+                    </label>
+                    <label class="flex items-center p-4 bg-gray-50 rounded-lg border border-gray-200 hover:bg-gray-100 transition duration-300">
+                        <input type="checkbox" class="h-6 w-6 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                         <span class="ml-4 flex-1">
+                            <span class="font-semibold text-gray-700">Kiểm tra Hóa chất:</span>
+                            <span class="text-gray-600"> Mực hóa chất chống cáu cặn trong khoảng 7 - 30 L.</span>
+                         </span>
+                    </label>
+                    <label class="flex items-center p-4 bg-gray-50 rounded-lg border border-gray-200 hover:bg-gray-100 transition duration-300">
+                        <input type="checkbox" class="h-6 w-6 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                        <span class="ml-4 flex-1">
+                            <span class="font-semibold text-gray-700">Kiểm tra Van:</span>
+                            <span class="text-gray-600"> Các van cấp gió/gas lửa mồi & chính ở trạng thái <span class="font-bold text-green-600">MỞ</span>. Van kiểm tra áp suất buồng đốt ở trạng thái <span class="font-bold text-red-600">ĐÓNG</span>.</span>
+                        </span>
+                    </label>
+                    <label class="flex items-center p-4 bg-gray-50 rounded-lg border border-gray-200 hover:bg-gray-100 transition duration-300">
+                        <input type="checkbox" class="h-6 w-6 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                         <span class="ml-4 flex-1">
+                            <span class="font-semibold text-gray-700">Cấp nguồn:</span>
+                            <span class="text-gray-600"> Bật CB tổng cấp điện cho lò hơi và bộ điều khiển.</span>
+                         </span>
+                    </label>
+                </div>
+                 <button id="reset-checklist" class="mt-6 w-full md:w-auto py-2 px-6 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition">Reset Checklist</button>
+            </div>
+        </section>
+
+        <section id="van-hanh" class="content-section">
+             <div class="bg-white p-6 rounded-lg shadow-md">
+                <h2 class="text-2xl font-bold mb-4 text-blue-700">3. QUY TRÌNH VẬN HÀNH</h2>
+                <p class="mb-6 text-gray-600">Quy trình vận hành được chia thành các bước rõ ràng. Hãy chọn tab tương ứng với giai đoạn công việc bạn đang thực hiện để xem hướng dẫn chi tiết.</p>
+                <div class="border-b border-gray-200">
+                    <nav class="-mb-px flex space-x-6" id="op-tabs">
+                        <button class="op-tab active py-3 px-1 text-gray-500 hover:text-blue-600" data-op-target="khoi-dong">Khởi Động Lò</button>
+                        <button class="op-tab py-3 px-1 text-gray-500 hover:text-blue-600" data-op-target="xa-day">Xả Đáy</button>
+                        <button class="op-tab py-3 px-1 text-gray-500 hover:text-blue-600" data-op-target="cap-hoi">Cấp Hơi</button>
+                        <button class="op-tab py-3 px-1 text-gray-500 hover:text-blue-600" data-op-target="dung-lo">Dừng Lò</h>
+                    </nav>
+                </div>
+                <div class="mt-6">
+                    <div id="khoi-dong" class="op-content active space-y-3">
+                        <p><span class="font-bold">1. Cấp nước & gas:</span> Mở van xả gió, sau đó mở van cấp nước. Mở van gas đảm bảo áp suất trên lò đạt ~3.0 KPa.</p>
+                        <p><span class="font-bold">2. Khởi động:</span> Nhấn nút "Auto", chuyển công tắc "OPERATION" sang "ON".</p>
+                        <p><span class="font-bold">3. Đốt lò:</span> Khi đèn "LOW WATER LEVEL" tắt, chuyển công tắc "COMBUSTION" sang "ON". Lò sẽ tự động thực hiện chu trình: Thổi khí → Đốt lửa mồi → Đốt lửa chính.</p>
+                        <p><span class="font-bold">4. Hoàn tất:</span> Khi thấy hơi thoát ra ở van xả gió, <span class="text-red-600 font-semibold">KHÓA VAN XẢ GIÓ LẠI</span>.</p>
+                    </div>
+                     <div id="xa-day" class="op-content hidden space-y-3">
+                        <p><span class="font-bold">Tần suất:</span> 1 lần/ca (lò chính), 1 lần/ngày (lò phụ).</p>
+                        <p><span class="font-bold">Thực hiện:</span></p>
+                        <ol class="list-decimal list-inside ml-4">
+                            <li>Khi áp suất đạt ~2.0 kg/cm², nhấn "STOP".</li>
+                            <li>Mở van xả đáy 20%, sau 1 phút mở hoàn toàn để xả hết cặn.</li>
+                            <li>Đóng van lại khi không còn thấy nước trong ống thủy tinh.</li>
+                        </ol>
+                    </div>
+                    <div id="cap-hoi" class="op-content hidden">
+                        <p class="mb-4"><span class="font-bold">Thao tác:</span> Mở van <span class="font-bold text-red-600">CHẬM VÀ LẦN LƯỢT</span>: van trên nóc lò → van vào steam header → van đến các bộ phận. Thao tác chậm để tránh giãn nở ống đột ngột.</p>
+                        <p class="mb-4"><span class="font-bold">Theo dõi & duy trì áp suất hơi cấp theo yêu cầu:</span></p>
+                        <div class="flex flex-wrap justify-center gap-2 mb-4" id="pressure-controls">
+                            <button data-line="PANM" class="line-btn bg-blue-500 text-white py-2 px-4 rounded-lg">PANM</button>
+                            <button data-line="PMEX" class="line-btn bg-gray-300 text-gray-800 py-2 px-4 rounded-lg">PMEX</button>
+                            <button data-line="PISP" class="line-btn bg-gray-300 text-gray-800 py-2 px-4 rounded-lg">PISP</button>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="pressureChart"></canvas>
+                        </div>
+                    </div>
+                     <div id="dung-lo" class="op-content hidden space-y-3">
+                        <p><span class="font-bold">1. Ngừng cấp hơi:</span> Khóa van cấp hơi đến các đơn vị, vào steam header và trên nóc lò.</p>
+                        <p><span class="font-bold">2. Dừng lò:</span> Nhấn nút "STOP", sau đó chuyển công tắc "OPERATION" sang "OFF".</p>
+                        <p><span class="font-bold">3. Ngắt hệ thống:</span> Khóa van cấp gas và van cấp nước.</p>
+                        <p><span class="font-bold">4. Ngắt điện:</span> Tắt CB nguồn.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="bao-tri" class="content-section">
+             <div class="bg-white p-6 rounded-lg shadow-md">
+                <h2 class="text-2xl font-bold mb-4 text-blue-700">4. BẢO TRÌ - BẢO DƯỠNG</h2>
+                <p class="mb-6 text-gray-600">Việc bảo trì bảo dưỡng định kỳ giúp kéo dài tuổi thọ của lò hơi và đảm bảo hệ thống hoạt động với hiệu suất cao nhất. Dưới đây là các công việc cần thực hiện.</p>
+                <div class="space-y-4">
+                    <div class="p-4 bg-gray-50 rounded-lg border">
+                        <h3 class="font-semibold text-lg">Hàng ngày</h3>
+                        <p class="text-gray-600 mt-1">Vệ sinh, lau chùi bụi bẩn trên thân lò, đường ống và sàn nhà xưởng.</p>
+                    </div>
+                    <div class="p-4 bg-gray-50 rounded-lg border">
+                        <h3 class="font-semibold text-lg">Khi lò nguội (P=0)</h3>
+                        <p class="text-gray-600 mt-1">Thực hiện vệ sinh bộ lọc cấp nước.</p>
+                    </div>
+                     <div class="p-4 bg-gray-50 rounded-lg border">
+                        <h3 class="font-semibold text-lg">Định kỳ</h3>
+                        <p class="text-gray-600 mt-1">Lập kế hoạch và phối hợp với nhà thầu bên ngoài để bảo dưỡng lò hơi theo hợp đồng đã ký kết.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="xu-ly-su-co" class="content-section">
+             <div class="bg-white p-6 rounded-lg shadow-md">
+                <h2 class="text-2xl font-bold mb-4 text-red-700">5. HƯỚNG DẪN XỬ LÝ SỰ CỐ</h2>
+                 <p class="mb-6 text-gray-600">Khi gặp sự cố, hãy bình tĩnh xác định lỗi và chọn nút tương ứng bên dưới để xem hướng dẫn xử lý nhanh. Nếu sự cố nghiêm trọng, hãy ưu tiên an toàn và báo cáo ngay cho cấp trên.</p>
+                <div class="flex flex-wrap gap-2 mb-6">
+                    <button class="troubleshoot-button flex-grow py-2 px-4 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300" data-trouble="mat-dien">Mất điện</button>
+                    <button class="troubleshoot-button flex-grow py-2 px-4 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300" data-trouble="interlock">Lỗi INTERLOCK</button>
+                    <button class="troubleshoot-button flex-grow py-2 px-4 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300" data-trouble="low-water">Lỗi LOW WATER</button>
+                    <button class="troubleshoot-button flex-grow py-2 px-4 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300" data-trouble="misfire">Lỗi MISFIRE</button>
+                    <button class="troubleshoot-button flex-grow py-2 px-4 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300" data-trouble="overload">Lỗi OVERLOAD</button>
+                </div>
+                <div id="troubleshoot-content" class="p-4 bg-gray-50 rounded-lg border min-h-[150px]">
+                    <p class="text-gray-500">Chọn một sự cố từ các nút ở trên để xem hướng dẫn xử lý.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const mainNavButtons = document.querySelectorAll('.nav-button');
+            const contentSections = document.querySelectorAll('.content-section');
+            const troubleshootButtons = document.querySelectorAll('.troubleshoot-button');
+            const troubleshootContent = document.getElementById('troubleshoot-content');
+            const opTabs = document.querySelectorAll('.op-tab');
+            const opContents = document.querySelectorAll('.op-content');
+            const checklist = document.getElementById('checklist');
+            const resetChecklistBtn = document.getElementById('reset-checklist');
+            const pressureControls = document.getElementById('pressure-controls');
+            
+            const troubleData = {
+                'mat-dien': `
+                    <h3 class="font-bold text-lg mb-2">Sự cố Mất điện</h3>
+                    <p><span class="font-semibold">&bull; Mất điện < 20 phút:</span> Khóa van cấp hơi vào steam header. Khi có điện lại, khởi động lại hệ thống và lò hơi.</p>
+                    <p><span class="font-semibold">&bull; Mất điện > 20 phút:</span> Thực hiện quy trình dừng lò hơi an toàn.</p>
+                `,
+                'interlock': `
+                    <h3 class="font-bold text-lg mb-2">Lỗi INTERLOCK (ĐỒNG BỘ)</h3>
+                    <p>Kiểm tra lại các van cấp gas đã mở hết chưa và xác nhận chiều quay của quạt là đúng.</p>
+                `,
+                'low-water': `
+                    <h3 class="font-bold text-lg mb-2">Lỗi LOW WATER LEVEL (MỰC NƯỚC THẤP)</h3>
+                    <p>Kiểm tra mực nước trong tank, các van cấp nước, và thực hiện xả khí cho bơm.</p>
+                `,
+                'misfire': `
+                    <h3 class="font-bold text-lg mb-2">Lỗi MISFIRE (KHÔNG CÓ LỬA)</h3>
+                    <p>Kiểm tra damper gió và van từ cấp gas. Reset lỗi trên board điều khiển (nếu có).</p>
+                `,
+                'overload': `
+                    <h3 class="font-bold text-lg mb-2 text-red-600">Lỗi OVERLOAD (QUÁ TẢI)</h3>
+                    <p class="text-red-600 font-semibold">NGỪNG VẬN HÀNH NGAY LẬP TỨC và báo cáo cho trưởng đơn vị để xử lý.</p>
+                `
+            };
+            
+            const pressureData = {
+                'PANM': { min: 3.5, max: 4.5 },
+                'PMEX': { min: 2.0, max: 2.7 },
+                'PISP': { min: 2.5, max: 3.5 },
+            };
+            let pressureChart;
+
+            function switchView(targetId, buttons, sections, activeClass) {
+                buttons.forEach(btn => btn.classList.remove(activeClass));
+                const clickedButton = document.querySelector(`[data-target="${targetId}"]`);
+                if(clickedButton) clickedButton.classList.add(activeClass);
+                
+                sections.forEach(section => {
+                    if (section.id === targetId) {
+                        section.classList.add('active');
+                        section.classList.remove('hidden');
+
+                    } else {
+                        section.classList.remove('active');
+                         section.classList.add('hidden');
+                    }
+                });
+            }
+
+            mainNavButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                     mainNavButtons.forEach(btn => btn.classList.remove('active'));
+                     button.classList.add('active');
+
+                    contentSections.forEach(section => {
+                        section.classList.remove('active');
+                        if (section.id === button.dataset.target) {
+                            section.classList.add('active');
+                        }
+                    });
+                });
+            });
+
+            troubleshootButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    troubleshootButtons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+                    const troubleKey = button.dataset.trouble;
+                    troubleshootContent.innerHTML = troubleData[troubleKey] || '<p>Không có thông tin.</p>';
+                });
+            });
+            
+            opTabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    opTabs.forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    const targetId = tab.dataset.opTarget;
+                    opContents.forEach(content => {
+                        content.classList.add('hidden');
+                        if(content.id === targetId) {
+                            content.classList.remove('hidden');
+                        }
+                    });
+                    if (targetId === 'cap-hoi' && !pressureChart) {
+                         setTimeout(initPressureChart, 0);
+                    }
+                });
+            });
+
+            resetChecklistBtn.addEventListener('click', () => {
+                const checkboxes = checklist.querySelectorAll('input[type="checkbox"]');
+                checkboxes.forEach(cb => cb.checked = false);
+            });
+            
+            function updatePressureChart(line) {
+                 const data = pressureData[line];
+                 if (!data) return;
+
+                 pressureChart.data.labels = [`Áp suất yêu cầu (${line})`];
+                 pressureChart.data.datasets[0].data = [data.max];
+                 pressureChart.data.datasets[0].label = `Tối đa ${data.max} kg/cm²`;
+                 pressureChart.data.datasets[1].data = [data.min];
+                 pressureChart.data.datasets[1].label = `Tối thiểu ${data.min} kg/cm²`;
+                 
+                 pressureChart.options.scales.y.max = Math.ceil(data.max + 1);
+                 
+                 pressureChart.update();
+
+                 const lineButtons = pressureControls.querySelectorAll('.line-btn');
+                 lineButtons.forEach(btn => {
+                     if (btn.dataset.line === line) {
+                         btn.classList.add('bg-blue-500', 'text-white');
+                         btn.classList.remove('bg-gray-300', 'text-gray-800');
+                     } else {
+                         btn.classList.remove('bg-blue-500', 'text-white');
+                         btn.classList.add('bg-gray-300', 'text-gray-800');
+                     }
+                 });
+            }
+
+            pressureControls.addEventListener('click', (e) => {
+                if (e.target.classList.contains('line-btn')) {
+                    const line = e.target.dataset.line;
+                    updatePressureChart(line);
+                }
+            });
+
+
+            function initPressureChart() {
+                const ctx = document.getElementById('pressureChart').getContext('2d');
+                pressureChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: [],
+                        datasets: [
+                            {
+                                label: 'Áp suất Tối đa',
+                                data: [],
+                                backgroundColor: 'rgba(54, 162, 235, 0.6)',
+                                borderColor: 'rgba(54, 162, 235, 1)',
+                                borderWidth: 1
+                            },
+                            {
+                                label: 'Áp suất Tối thiểu',
+                                data: [],
+                                backgroundColor: 'rgba(255, 159, 64, 0.6)',
+                                borderColor: 'rgba(255, 159, 64, 1)',
+                                borderWidth: 1
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Áp suất (kg/cm²)'
+                                }
+                            }
+                        },
+                        plugins: {
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return `${context.dataset.label}: ${context.raw} kg/cm²`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+                updatePressureChart('PANM'); 
+            }
+        });
+    </script>
+</body>
+</html>
+
